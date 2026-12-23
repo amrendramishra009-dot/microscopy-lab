@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microscopy Principles Lab</title>
+<meta name="claude:search" content="Interactive optics simulator for undergraduate microscopy. Students compare brightfield, darkfield and phase contrast through light paths, a simulated eyepiece view and light waves, then explore numerical aperture, immersion oil and resolution. Dark-themed teaching page with sliders, a comparison table and predict-then-test questions.">
+<style>
+:root{--bg:#0a101c;--panel:#121b2d;--elev:#1b263b;--line:#32415c;--text:#f1f5f9;--muted:#b0bdd0;--teal:#2dd4bf;--direct:#fbbf24;--diff:#67d4ff;--lost:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px}
+main,header{max-width:1180px;margin:0 auto}
+h1{font-size:1.5rem}h2{font-size:1.05rem;margin-bottom:8px}
+p{color:var(--muted)}
+button{font:inherit;color:var(--text);background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:#115e59;border-color:var(--teal);font-weight:600}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.stack{display:flex;flex-direction:column}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}body{padding:12px}}
+svg{width:100%;height:auto;display:block}
+svg text{paint-order:stroke;stroke:#121b2d;stroke-width:4px;stroke-linejoin:round;fill:var(--text);font:13px -apple-system,"Segoe UI",sans-serif}
+svg .sub{fill:var(--muted);font-size:12px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.88rem;color:var(--muted);margin-top:8px}
+.key i{display:inline-block;width:24px;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#eye,#dots{display:block;margin:0 auto;border-radius:50%;width:100%;max-width:300px;background:#000}
+#dots{border-radius:8px;max-width:260px}
+label{display:block;margin-top:12px;font-size:.95rem}
+label b{float:right;color:var(--teal)}
+input[type=range]{width:100%;accent-color:var(--teal)}
+input[type=checkbox]{accent-color:var(--teal);margin-right:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:var(--elev);border-radius:8px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.stats b{display:block;color:var(--text);font-size:1.1rem}
+ol{padding-left:20px}li{margin:4px 0}
+#msg,#msg2{margin-top:12px;border-left:3px solid var(--teal);padding-left:12px;color:var(--text)}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer}details p{padding:6px 0 0 18px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+small{color:var(--muted)}
+footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:.9rem;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Microscopy Principles Lab</h1>
+  <p>A good image needs <b>contrast</b> (can I see it?) and <b>resolution</b> (can I separate it?).</p>
+  <div class="row" id="tabs">
+    <button data-tab="contrast" aria-pressed="true">1. Contrast</button>
+    <button data-tab="resolution" aria-pressed="false">2. Resolution and immersion</button>
+  </div>
+</header>
+
+<main>
+<section id="contrast">
+  <div class="row" id="modes">
+    <button data-m="bf" aria-pressed="true">Brightfield</button>
+    <button data-m="df" aria-pressed="false">Darkfield</button>
+    <button data-m="pc" aria-pressed="false">Phase contrast</button>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Light path</h2>
+      <svg id="path" viewBox="0 0 520 572" role="img" aria-label="Light path through the microscope"></svg>
+      <div class="key">
+        <span><i style="color:var(--direct)"></i>Direct light (not deviated)</span>
+        <span><i style="color:var(--diff);border-top-style:dashed"></i>Light scattered / diffracted by specimen</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <h2>View through the eyepiece</h2>
+        <canvas id="eye" width="300" height="300" role="img" aria-label="Simulated specimen image"></canvas>
+        <div class="row" id="specs" style="margin-bottom:0">
+          <button data-s="live" aria-pressed="true">Living, unstained</button>
+          <button data-s="stain" aria-pressed="false">Fixed, stained</button>
+        </div>
+        <label>Specimen thickness <b id="tV"></b><input type="range" id="t" min="0.5" max="4" step="0.1" value="1.5"></label>
+        <label id="naL">Objective NA (condenser cone: NA 0.8–0.9) <b id="dnaV"></b><input type="range" id="dna" min="0.2" max="0.95" step="0.05" value="0.4"></label>
+        <label id="alL"><input type="checkbox" id="al" checked>Condenser annulus aligned with phase ring</label>
+        <label><input type="checkbox" id="out">Show where the cells are</label>
+        <p id="msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Why it is, or isn't, visible: light waves at the image</h2>
+      <svg id="wave" viewBox="0 0 520 170" role="img" aria-label="Background and specimen light waves"></svg>
+      <div class="key">
+        <span><i style="color:var(--direct)"></i>Background</span>
+        <span><i style="color:var(--diff);border-top-style:dashed"></i>Through the nucleus</span>
+      </div>
+      <p style="font-size:.9rem;margin-top:6px">Eyes and cameras detect wave <b>height</b> (brightness = amplitude²). They cannot detect a sideways <b>shift</b> (phase).</p>
+      <div class="stats">
+        <div>Background<b id="sB"></b></div><div>Nucleus<b id="sN"></b></div><div>Contrast<b id="sC"></b></div>
+      </div>
+    </div>
+    <div class="panel"><h2>What happens</h2><ol id="steps"></ol></div>
+  </div>
+  <div class="panel tw">
+    <h2>Compare</h2>
+    <table>
+      <tr><th>Method</th><th>Key part</th><th>Direct light</th><th>Contrast comes from</th><th>Best for</th><th>Limitation</th></tr>
+      <tr><td>Brightfield</td><td>Condenser and open diaphragm</td><td>Reaches image</td><td>Absorption by stain or pigment</td><td>Stained smears, tissue sections</td><td>Living cells nearly invisible</td></tr>
+      <tr><td>Darkfield</td><td>Central stop in condenser</td><td>Misses objective</td><td>Scattered light only</td><td>Spirochaetes, thin live bacteria</td><td>Dust also shines; needs bright lamp</td></tr>
+      <tr><td>Phase contrast</td><td>Annulus and phase ring</td><td>Dimmed and shifted ¼ wavelength</td><td>Phase shift turned into brightness</td><td>Living cells, cultures</td><td>Halos; poor for thick specimens</td></tr>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Predict first, then test</h2>
+    <details><summary>Living cells in brightfield: does making them thicker make them easy to see?</summary><p>No. A thicker cell shifts the wave more, but its height hardly changes, so contrast stays very low. Now switch to phase contrast.</p></details>
+    <details><summary>In darkfield, what happens if the objective NA is raised to 0.95?</summary><p>The objective is now wide enough to accept the hollow cone. Direct light enters and the dark background is lost. The objective NA must be smaller than the condenser cone's NA.</p></details>
+    <details><summary>In phase contrast, what happens if the annulus and phase ring are misaligned?</summary><p>Direct light misses the ring, so it is neither dimmed nor shifted. The image falls back to almost brightfield. This is why the rings are checked before use.</p></details>
+    <details><summary>In phase contrast, why is a thick specimen a problem?</summary><p>Increase the thickness slowly. The nucleus is dark at first, but with a large phase shift the contrast weakens and then reverses to bright, so brightness no longer tells you simply how thick or dense it is.</p></details>
+  </div>
+</section>
+
+<section id="resolution" hidden>
+  <div class="row" id="presets">
+    <button data-n="1" data-a="40">20× dry, NA 0.64</button>
+    <button data-n="1" data-a="65">40× dry, NA 0.91</button>
+    <button data-n="1.333" data-a="64">60× water, NA 1.20</button>
+    <button data-n="1.515" data-a="68">100× oil, NA 1.40</button>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Which rays enter the objective?</h2>
+      <svg id="snell" viewBox="0 85 560 307" role="img" aria-label="Rays from specimen to objective"></svg>
+      <div class="key">
+        <span><i style="color:var(--teal)"></i>Collected</span>
+        <span><i style="color:var(--lost);border-top-style:dashed"></i>Misses the lens</span>
+        <span><i style="color:var(--direct);border-top-style:dotted"></i>Total internal reflection</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Can you separate two points?</h2>
+      <canvas id="dots" width="260" height="150" role="img" aria-label="Image of two point objects"></canvas>
+      <p id="msg2" aria-live="polite"></p>
+      <div class="row" id="media" style="margin-bottom:0">
+        <button data-n="1">Air 1.000</button><button data-n="1.333">Water 1.333</button><button data-n="1.47">Glycerol 1.470</button><button data-n="1.515">Oil 1.515</button>
+      </div>
+      <label>Objective half-angle θ <b id="aV"></b><input type="range" id="a" min="25" max="72" value="65"></label>
+      <label>Wavelength λ <b id="lV"></b><input type="range" id="l" min="400" max="700" step="10" value="550"></label>
+      <label>Distance between points <b id="dV"></b><input type="range" id="d" min="100" max="800" step="10" value="300"></label>
+      <div class="stats">
+        <div>NA = n sin θ<b id="rN"></b></div><div>d = 0.61 λ / NA<b id="rD"></b></div><div>Light collected<b id="rL"></b></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Predict first, then test</h2>
+    <details><summary>Set θ to 65° and change only air to oil. What happens to d, and why?</summary><p>d gets smaller (better resolution). NA rises with n, because the oil lets rays that air would bend away or reflect back enter the lens.</p></details>
+    <details><summary>Which gives better resolution: blue light or red light?</summary><p>Blue. Its shorter wavelength gives a smaller d.</p></details>
+    <details><summary>If two points are not resolved, will more magnification separate them?</summary><p>No. That only enlarges the blur (empty magnification). You need a higher NA or a shorter wavelength.</p></details>
+  </div>
+</section>
+
+<details><summary><small>Teacher's notes: what is simplified</small></summary>
+<p><small>Ray diagrams are not to scale. Contrast images use transmitted wave t = A·e<sup>iφ</sup>, split into direct light D (a local average of t) and diffracted light t − D; each method changes only D. The model assumes Δn = 0.03 for living cells and λ = 550 nm. Stained cells use a closely index-matched mount, so their phase shift is small. The phase ring passes 25% of direct intensity and advances it by 90° (positive phase contrast). Exposure is raised for darkfield (5×) and phase contrast (2.4×). Wave and percentage values are ideal (they ignore halos), given before the exposure increase. Resolution uses the Rayleigh criterion for two self-luminous points; Abbe's formula, 0.5 λ/NA, gives a slightly smaller value. "Light collected" is the share of all light emitted by a point in glass, ignoring surface reflection losses.</small></p></details>
+</main>
+<footer>© 2026 Dr. Amrendra Mishra, GITAM University</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const press=(box,test)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',test(b)));
+const line=(pts,col,o={})=>`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ')}" fill="none" stroke="${col}" stroke-width="${o.w||1.8}" stroke-dasharray="${o.dash||''}" opacity="${o.op??1}"/>`;
+const rect=(x,y,w,h,f,s='none')=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" fill="${f}" stroke="${s}"/>`;
+const lens=(x,y,r,h)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="#7dd3fc44" stroke="#7dd3fc"/>`;
+const text=(x,y,t,c='')=>`<text x="${x}" y="${y}" class="${c}">${t}</text>`;
+
+/* ---------- 1. CONTRAST ---------- */
+const S={m:'bf',s:'live',t:1.5,na:.4,al:true,out:false};
+const INFO={
+ bf:['The condenser sends a solid cone of light through the specimen.','Direct light and diffracted light both enter the objective.','Stain absorbs light, so stained parts look dark and coloured on a bright field.','Living cells absorb almost nothing. They only delay the light, which the eye cannot detect.'],
+ df:['A central stop blocks the middle of the beam, leaving a hollow cone.','The cone is so oblique that direct light misses the objective.','Only light scattered by the specimen enters the objective.','Edges and small particles shine on a dark background.'],
+ pc:['An annulus in the condenser gives a hollow cone that does enter the objective.','Cells delay the light passing through them. The diffracted light is about ¼ wavelength behind the direct light.','Direct light falls on the phase ring, which dims it and advances it by another ¼ wavelength.','The two are now about ½ wavelength apart and partly cancel, so the cell looks dark on a grey field, with a bright halo.']};
+
+const N=300,H=new Float32Array(N*N),K=new Float32Array(N*N),E=new Uint8Array(N*N);
+(function specimen(){
+ const sm=(d,w)=>{const x=Math.min(1,Math.max(0,.5-d/w));return x*x*(3-2*x)};
+ const cells=[[108,122,62,.3],[205,195,56,1.7]];
+ const rods=[[218,80,.5],[238,98,2.1],[200,58,1.2],[75,222,.2],[98,240,1.9],[58,205,2.6],[240,120,.9]];
+ const gran=[[80,105],[92,150],[140,95],[135,150],[182,220],[230,180],[225,222],[178,172]];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let h=0,k=0,cyt=0;
+  for(const[cx,cy,r,p]of cells){const a=Math.atan2(y-cy,x-cx),q=Math.hypot(x-cx,y-cy);
+   const c=sm(q-r*(1+.1*Math.sin(3*a+p)+.05*Math.sin(5*a-p)),5),n=sm(Math.hypot((x-cx)/1.15,y-cy)-14,4);
+   h=Math.max(h,.45*c+.55*n);k=Math.max(k,.28*c+.72*n);cyt=Math.max(cyt,c)}
+  for(const[gx,gy]of gran){const g=sm(Math.hypot(x-gx,y-gy)-3,3);h=Math.min(1,h+.2*g);k=Math.min(1,k+.15*g)}
+  for(const[bx,by,a]of rods){const u=(x-bx)*Math.cos(a)+(y-by)*Math.sin(a),v=-(x-bx)*Math.sin(a)+(y-by)*Math.cos(a);
+   const b=sm(Math.hypot(Math.max(0,Math.abs(u)-7),v)-3.2,2.5);h=Math.max(h,.6*b);k=Math.max(k,.95*b);cyt=Math.max(cyt,b)}
+  const i=y*N+x;H[i]=h;K[i]=k;E[i]=cyt>.15&&cyt<.85?1:0}
+})();
+function blur(src,R=14){let a=Float32Array.from(src),b=new Float32Array(N*N);const W=2*R+1,cl=v=>v<0?0:v>=N?N-1:v;
+ for(let k=0;k<3;k++)for(const[p,q]of[[1,N],[N,1]]){
+  for(let j=0;j<N;j++){let s=0;for(let i=-R;i<=R;i++)s+=a[j*q+cl(i)*p];
+   for(let i=0;i<N;i++){b[j*q+i*p]=s/W;s+=a[j*q+cl(i+R+1)*p]-a[j*q+cl(i-R)*p]}}
+  [a,b]=[b,a]}
+ return a}
+const phi=()=>2*Math.PI*.03*S.t*1000/550*(S.s=='live'?1:.15);
+const ABS=()=>S.s=='live'?[.012,.012,.012]:[1,.6,.12];
+const leak=()=>Math.min(1,Math.max(0,(S.na-.8)/.1));
+// complex factor applied to the direct light
+const pupil=()=>S.m=='bf'?[1,0]:S.m=='df'?[Math.sqrt(leak()),0]:S.al?[0,-.5]:[1,0];
+const expo=()=>S.m=='df'?5:S.m=='pc'&&S.al?2.4:.85;
+
+function eye(){
+ const c=$('eye').getContext('2d'),im=c.createImageData(N,N),[pr,pi]=pupil(),f=phi(),ex=expo(),ab=ABS();
+ const re=new Float32Array(N*N),imt=new Float32Array(N*N);
+ for(let ch=0;ch<3;ch++){
+  if(ch&&S.s=='live'){for(let i=0;i<N*N;i++)im.data[i*4+ch]=im.data[i*4];continue}
+  for(let i=0;i<N*N;i++){const A=Math.exp(-ab[ch]*K[i]);re[i]=A*Math.cos(f*H[i]);imt[i]=A*Math.sin(f*H[i])}
+  const dr=blur(re),di=blur(imt);
+  let I=new Float32Array(N*N);
+  for(let i=0;i<N*N;i++){
+   const r=pr*dr[i]-pi*di[i]+re[i]-dr[i],m=pr*di[i]+pi*dr[i]+imt[i]-di[i];
+   I[i]=r*r+m*m}
+  if(S.m=='df')I=blur(I,2); // many illumination directions average out fine interference lines
+  for(let i=0;i<N*N;i++)im.data[i*4+ch]=255*Math.pow(Math.min(1,I[i]*ex),1/2.2);
+ }
+ for(let i=0;i<N*N;i++){im.data[i*4+3]=255;if(S.out&&E[i]){im.data[i*4]=240;im.data[i*4+1]=60;im.data[i*4+2]=120}}
+ c.putImageData(im,0,0)}
+
+function path(){
+ const cx=205,yA=512,yC=452,yS=382,yO=292,yF=227,yI=52,R=S.m=='df'?83.3*S.na:62,tx=325;
+ const D='#fbbf24',F='#67d4ff';let g='';
+ const holes={bf:[[-22,22]],df:[[-56,-45],[45,56]],pc:[[-31,-21],[21,31]]}[S.m];
+ g+=`<circle cx="${cx}" cy="552" r="11" fill="${D}"/>`+text(tx,557,'Lamp');
+ // direct rays: aperture point s, crossing the specimen plane at xs
+ const cfg={bf:[[-14,0,14],[-10,10]],df:[[-51.7,-48.1,48.1,51.7],[0]],pc:[[-26,26],[-9,9]]}[S.m];
+ for(const s of cfg[0])for(const xs of cfg[1]){
+  const m=-s/60,X=xs+m*90,ok=S.m!='df'||Math.abs(X)<=R;
+  const pts=[[cx,552],[cx+s,yA],[cx+xs-m*70,yC],[cx+xs,yS],[cx+X,yO]];
+  if(!ok){pts.push([cx+xs+m*140,yS-140]);g+=line(pts,D);continue}
+  const xF=65*m,xI=X+(m-X/65)*240;
+  g+=line([...pts,[cx+xF,yF]],D)+line([[cx+xF,yF],[cx+xI,yI]],D,{op:S.m=='pc'&&S.al?.45:1})}
+ for(const m of[-.6,-.3,-.12,.12,.3,.6]){const X=m*90,ok=Math.abs(X)<=R;
+  g+=line(ok?[[cx,yS],[cx+X,yO],[cx,yI]]:[[cx,yS],[cx+X,yO+6]],F,{dash:'5 4',w:1.6})}
+ // condenser aperture
+ let x=cx-90;for(const[a,b]of holes){g+=rect(x,yA-4,cx+a-x,8,'#64748b');x=cx+b}g+=rect(x,yA-4,cx+90-x,8,'#64748b');
+ g+=text(tx,yA,{bf:'Open diaphragm',df:'Central stop',pc:'Condenser annulus'}[S.m])+text(tx,yA+16,{bf:'full beam passes',df:'blocks the middle of the beam',pc:'ring-shaped opening'}[S.m],'sub');
+ g+=lens(cx,yC,84,9)+text(tx,yC+5,'Condenser lens');
+ g+=rect(cx-95,yS-3,190,6,'#bae6fd55')+`<ellipse cx="${cx}" cy="${yS}" rx="13" ry="6" fill="#f472b6"/>`+text(tx,yS+5,'Specimen');
+ g+=lens(cx,yO,R,9)+rect(cx-R-12,yO-12,12,24,'#64748b')+rect(cx+R,yO-12,12,24,'#64748b');
+ g+=text(tx,yO,'Objective lens');
+ if(S.m=='df')g+=text(tx,yO+16,leak()>0?'direct light gets in!':'direct light misses it','sub');
+ if(S.m=='pc'){const o=S.al?0:18;g+=rect(cx-60,yF-3,120,6,'#bae6fd44','#7dd3fc');for(const q of[-28,28])g+=rect(cx+q-6+o,yF-6,12,12,'#a78bfa');
+  g+=text(tx,yF,'Phase plate with ring')+text(tx,yF+16,S.al?'direct light passes the ring':'direct light misses the ring','sub')}
+ else g+=line([[cx-60,yF],[cx+60,yF]],'#64748b',{dash:'2 4',w:1})+text(tx,yF+5,'Back focal plane','sub');
+ g+=rect(cx-60,yI-5,120,5,'#e2e8f0')+text(tx,yI,'Image')+text(tx,yI+16,{bf:'direct + diffracted',df:leak()>0?'direct + scattered':'scattered light only',pc:S.al?'altered direct + diffracted':'direct + diffracted'}[S.m],'sub');
+ $('path').innerHTML=g}
+
+function wave(){
+ const [pr,pi]=pupil(),f=phi(),A=Math.exp(-ABS()[1]),b=[pr,pi],n=[pr+A*Math.cos(f)-1,pi+A*Math.sin(f)];
+ const curve=([r,m])=>{const p=[];for(let x=0;x<=500;x+=4){const w=x/500*5*Math.PI;p.push([10+x,85-70*(r*Math.sin(w)-m*Math.cos(w))])}return p};
+ $('wave').innerHTML=line([[10,85],[510,85]],'#475569',{w:1})+line(curve(b),'#fbbf24',{w:3})+line(curve(n),'#67d4ff',{w:3,dash:'8 5'});
+ const I=v=>v[0]**2+v[1]**2,ib=I(b),io=I(n),pc=v=>(v*100).toFixed(v<.1?1:0)+'%';
+ const con=ib+io?Math.abs(io-ib)/(io+ib):0;
+ $('sB').textContent=pc(ib);$('sN').textContent=pc(io);$('sC').textContent=pc(con);
+ return{ib,io}}
+
+function contrast(){
+ press($('modes'),b=>b.dataset.m==S.m);press($('specs'),b=>b.dataset.s==S.s);
+ $('naL').hidden=S.m!='df';$('alL').hidden=S.m!='pc';
+ $('tV').textContent=S.t.toFixed(1)+' µm';$('dnaV').textContent=S.na.toFixed(2);
+ path();eye();const{ib,io}=wave();
+ $('steps').innerHTML=INFO[S.m].map(x=>`<li>${x}</li>`).join('');
+ const live=S.s=='live';
+ $('msg').textContent=S.m=='bf'?(live?'The cells are there, but almost invisible: they shift the light without dimming it.':'Clear image: the stain absorbs light, so the wave is lower.')
+ :S.m=='df'?(leak()>0?'Darkfield has failed: direct light is entering the objective. Reduce its NA.':live?'Unstained cells shine on a dark background. Edges and small structures stand out.':'Stained cells also deviate some light, but darkfield is mainly used for unstained specimens.')
+ :!S.al?'Rings misaligned: the phase effect is lost.':!live?'Phase contrast adds little here: stained cells already have contrast in brightfield.'
+ :io>ib?'Contrast has reversed: the specimen is too thick for a simple phase image.':'The invisible phase shift is now a brightness difference. Notice the bright halo around each cell.'}
+
+$('modes').onclick=e=>{if(e.target.dataset.m){S.m=e.target.dataset.m;contrast()}};
+$('specs').onclick=e=>{if(e.target.dataset.s){S.s=e.target.dataset.s;contrast()}};
+$('t').oninput=e=>{S.t=+e.target.value;contrast()};
+$('dna').oninput=e=>{S.na=+e.target.value;contrast()};
+$('al').onchange=e=>{S.al=e.target.checked;contrast()};
+$('out').onchange=e=>{S.out=e.target.checked;contrast()};
+
+/* ---------- 2. RESOLUTION ---------- */
+const Q={n:1,a:65,l:550,d:300},G=1.515,rad=Math.PI/180;
+const J1=x=>{let s=0;for(let i=0;i<60;i++){const t=(i+.5)/60*Math.PI;s+=Math.cos(t-x*Math.sin(t))}return s/60};
+const airy=[];for(let i=0;i<=1500;i++){const x=i/50;airy.push(x<.01?1:(2*J1(x)/x)**2)}
+function colour(l){const s=l<440?[(440-l)/60,0,1]:l<490?[0,(l-440)/50,1]:l<510?[0,1,(510-l)/20]:l<580?[(l-510)/70,1,0]:l<645?[1,(645-l)/65,0]:[1,0,0];return s.map(v=>.25+.75*v)}
+function resolution(){
+ const na=Q.n*Math.sin(Q.a*rad),d=.61*Q.l/na,tg=Math.asin(na/G);
+ press($('media'),b=>+b.dataset.n==Q.n);press($('presets'),b=>+b.dataset.n==Q.n&&+b.dataset.a==Q.a);
+ $('aV').textContent=Q.a+'°';$('lV').textContent=Q.l+' nm';$('dV').textContent=Q.d+' nm';
+ $('rN').textContent=na.toFixed(2);$('rD').textContent=Math.round(d)+' nm';$('rL').textContent=Math.round((1-Math.cos(tg))/2*100)+'%';
+ // The lens edge is placed exactly on the marginal ray, so drawing and NA always agree
+ const cx=280,yS=350,g=36,yC=yS-g,off=g*Math.tan(tg),wd=Math.min(170,(215-off)/Math.tan(Q.a*rad)),yL=yC-wd,R=off+wd*Math.tan(Q.a*rad);
+ const med={1:['Air','none'],1.333:['Water','#38bdf833'],1.47:['Glycerol','#fb923c33'],1.515:['Oil','#facc1533']}[Q.n];
+ let s=rect(cx-R-10,yL,2*R+20,wd,med[1])+rect(20,yC,520,g,'#bae6fd33','#7dd3fc')+rect(20,yS,520,40,'#94a3b822','#64748b');
+ for(let k=-10;k<=10;k++){const t=k*8*rad,x=cx+g*Math.tan(t),s2=G/Q.n*Math.sin(t);
+  if(Math.abs(s2)>=1){s+=line([[cx,yS],[x,yC],[x+76*Math.tan(t),yS+40]],'#fbbf24',{dash:'2 4',w:2});continue}
+  const u=Math.asin(s2),ok=Math.abs(u)<=Q.a*rad+1e-9,top=ok?yL:Math.max(0,yL-25);
+  s+=line([[cx,yS],[x,yC],[x+(yC-top)*Math.tan(u),top]],ok?'#2dd4bf':'#fb7185',{dash:ok?'':'7 4'})}
+ s+=`<path d="M${cx-R} ${yL}H${cx+R}Q${cx} ${yL-50} ${cx-R} ${yL}Z" fill="#33607d" stroke="#7dd3fc"/>`;
+ s+=`<text x="${cx}" y="${yL-34}" text-anchor="middle">Objective front lens</text>`+text(28,yC+22,'Coverslip 1.515')+text(28,yS+25,'Slide 1.515')+text(28,yC-10,med[0]+' '+Q.n.toFixed(3));
+ s+=`<circle cx="${cx}" cy="${yS}" r="5" fill="#fff"/>`;
+ s+=text(400,yS+25,Q.n<G?'Critical angle '+(Math.asin(Q.n/G)/rad).toFixed(1)+'°':'No critical angle');
+ $('snell').innerHTML=s;
+ const c=$('dots').getContext('2d'),W=260,h=150,im=c.createImageData(W,h),col=colour(Q.l),k=2*Math.PI*na/Q.l*8;
+ const A=r=>airy[Math.min(1500,Math.round(r*k*50))];let mx=0;const v=new Float32Array(W*h);
+ for(let y=0;y<h;y++)for(let x=0;x<W;x++){const o=Q.d/16,dy=y-75,q=A(Math.hypot(x-130-o,dy))+A(Math.hypot(x-130+o,dy));v[y*W+x]=q;if(q>mx)mx=q}
+ for(let i=0;i<v.length;i++){for(let j=0;j<3;j++)im.data[i*4+j]=255*col[j]*Math.pow(v[i]/mx,.8);im.data[i*4+3]=255}
+ c.putImageData(im,0,0);
+ $('msg2').textContent=Q.d>=d?`Resolved: the points are ${Q.d} nm apart and the limit is ${Math.round(d)} nm.`:`Not resolved: the points are ${Q.d} nm apart, closer than the ${Math.round(d)} nm limit.`}
+const setA=()=>{$('a').value=Q.a;resolution()};
+$('media').onclick=e=>{if(e.target.dataset.n){Q.n=+e.target.dataset.n;resolution()}};
+$('presets').onclick=e=>{const b=e.target.dataset;if(b.n){Q.n=+b.n;Q.a=+b.a;setA()}};
+for(const k of['a','l','d'])$(k).oninput=e=>{Q[k]=+e.target.value;resolution()};
+let tab='contrast';
+const showTab=t=>{tab=t;press($('tabs'),b=>b.dataset.tab==t);for(const s of['contrast','resolution'])$(s).hidden=s!=t};
+$('tabs').onclick=e=>{if(e.target.dataset.tab)showTab(e.target.dataset.tab)};
+// Start, restoring the student's settings if a hosted copy is updated while open
+function start(d){
+ Object.assign(S,d?.S);Object.assign(Q,d?.Q);
+ $('t').value=S.t;$('dna').value=S.na;$('al').checked=S.al;$('out').checked=S.out;
+ for(const k of['a','l','d'])$(k).value=Q[k];
+ showTab(d?.tab||'contrast');contrast();resolution()}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,Q,tab}));
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
