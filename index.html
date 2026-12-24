@@ -43,6 +43,10 @@ summary{cursor:pointer}details p{padding:6px 0 0 18px}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 small{color:var(--muted)}
 footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid var(--line);text-align:center;font-size:.9rem;color:var(--muted)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.three>div{background:var(--elev);border-radius:8px;padding:12px;font-size:.9rem;color:var(--muted)}
+.three h3{font-size:.95rem;color:var(--text)}.three b{color:var(--text)}.three svg{margin:6px 0}
+.three svg text{stroke:var(--elev)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -103,6 +107,18 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
     </div>
     <div class="panel"><h2>What happens</h2><ol id="steps"></ol></div>
   </div>
+  <div class="panel" id="interf" hidden>
+    <h2>Interference: how two waves add up</h2>
+    <p style="font-size:.9rem">At the image of the cell, direct and diffracted light combine. The result depends on how far apart in step they are. <b style="color:var(--text)">Why is the yellow wave taller without the ring?</b> The phase ring also dims the direct light, here to half its height (¼ of its brightness). Direct light is much stronger than diffracted light, so dimming it makes the interference easier to see. </p>
+    <p style="font-size:.9rem;margin-top:6px"><b style="color:var(--text)">Bright does not mean visible.</b> You see a cell only if it differs from its own background. The strip under each set of waves shows the cell (oval) on its background.</p>
+    <div class="three" id="waves3"></div>
+    <div class="key">
+      <span><i style="color:var(--direct)"></i>Direct light</span>
+      <span><i style="color:var(--diff);border-top-style:dashed"></i>Diffracted light</span>
+      <span><i style="color:#fff"></i>Combined wave</span>
+      <span><i style="color:var(--direct);border-top-style:dotted"></i>Background level (direct light alone)</span>
+    </div>
+  </div>
   <div class="panel tw">
     <h2>Compare</h2>
     <table>
@@ -162,7 +178,7 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
 </section>
 
 <details><summary><small>Teacher's notes: what is simplified</small></summary>
-<p><small>Ray diagrams are not to scale. Contrast images use transmitted wave t = A·e<sup>iφ</sup>, split into direct light D (a local average of t) and diffracted light t − D; each method changes only D. The model assumes Δn = 0.03 for living cells and λ = 550 nm. Stained cells use a closely index-matched mount, so their phase shift is small. The phase ring passes 25% of direct intensity and advances it by 90° (positive phase contrast). Exposure is raised for darkfield (5×) and phase contrast (2.4×). Wave and percentage values are ideal (they ignore halos), given before the exposure increase. Resolution uses the Rayleigh criterion for two self-luminous points; Abbe's formula, 0.5 λ/NA, gives a slightly smaller value. "Light collected" is the share of all light emitted by a point in glass, ignoring surface reflection losses.</small></p></details>
+<p><small>Ray diagrams are not to scale. Contrast images use transmitted wave t = A·e<sup>iφ</sup>, split into direct light D (a local average of t) and diffracted light t − D; each method changes only D. The model assumes Δn = 0.03 for living cells and λ = 550 nm. Stained cells use a closely index-matched mount, so their phase shift is small. The phase ring passes 25% of direct intensity and advances it by 90° (positive phase contrast). Exposure is raised for darkfield (5×) and phase contrast (2.4×). Wave and percentage values are ideal (they ignore halos), given before the exposure increase. In the interference sketch, diffracted light is drawn at 0.3 of the undimmed direct wave's height. Resolution uses the Rayleigh criterion for two self-luminous points; Abbe's formula, 0.5 λ/NA, gives a slightly smaller value. "Light collected" is the share of all light emitted by a point in glass, ignoring surface reflection losses.</small></p></details>
 </main>
 <footer>© 2026 Dr. Amrendra Mishra, GITAM University</footer>
 
@@ -264,9 +280,23 @@ function wave(){
  $('sB').textContent=pc(ib);$('sN').textContent=pc(io);$('sC').textContent=pc(con);
  return{ib,io}}
 
+// Interference sketch: [title, direct amplitude, lag of diffracted light in wavelengths, caption]
+$('waves3').innerHTML=[
+ ['No phase ring: ¼ wavelength apart',1,.25,'<b>Almost no change.</b> Direct light is at full strength. Everything is bright, but the cell nearly matches its background, so it is hardly visible.'],
+ ['Destructive: ½ wavelength apart',.5,.5,'<b>Lower wave, dark cell.</b> The ring dims direct light and advances it by ¼ wavelength. Crest meets trough. This is positive phase contrast, used in this lab.'],
+ ['Constructive: in step',.5,0,'<b>Taller wave, bright cell.</b> A different ring dims direct light and delays it by ¼ wavelength instead. Crest meets crest. This is negative phase contrast.']
+].map(([h,a,lag,cap])=>{
+ const q=.3,wv=(y,f)=>{const p=[];for(let x=0;x<=200;x+=2)p.push([30+x,y-30*f(x/200*5*Math.PI)]);return p};
+ const d=w=>a*Math.sin(w),k=w=>q*Math.sin(w-lag*2*Math.PI),ref=y=>line([[30,y],[230,y]],'#fbbf24',{dash:'2 4',w:1.2});
+ const ib=a*a,ic=a*a+q*q+2*a*q*Math.cos(lag*2*Math.PI),grey=I=>{const v=Math.round(255*Math.pow(.85*I,1/2.2));return `rgb(${v},${v},${v})`};
+ return `<div><h3>${h}</h3><svg viewBox="0 0 240 238" role="img" aria-label="${h}: direct wave plus diffracted wave gives the combined wave">`
+  +line(wv(36,d),'#fbbf24',{w:2.5})+text(8,82,'+')+line(wv(86,k),'#67d4ff',{w:2.5,dash:'6 4'})+text(8,150,'=')
+  +ref(146-30*a)+ref(146+30*a)+line(wv(146,w=>d(w)+k(w)),'#fff',{w:3})
+  +rect(30,190,200,46,grey(ib))+`<ellipse cx="130" cy="213" rx="34" ry="15" fill="${grey(ic)}"/></svg><p><b>Brightness:</b> background ${Math.round(ib*100)}%, cell ${Math.round(ic*100)}%</p><p>${cap}</p></div>`}).join('');
+
 function contrast(){
  press($('modes'),b=>b.dataset.m==S.m);press($('specs'),b=>b.dataset.s==S.s);
- $('naL').hidden=S.m!='df';$('alL').hidden=S.m!='pc';
+ $('naL').hidden=S.m!='df';$('alL').hidden=$('interf').hidden=S.m!='pc';
  $('tV').textContent=S.t.toFixed(1)+' µm';$('dnaV').textContent=S.na.toFixed(2);
  path();eye();const{ib,io}=wave();
  $('steps').innerHTML=INFO[S.m].map(x=>`<li>${x}</li>`).join('');
