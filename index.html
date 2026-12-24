@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Microscopy Principles Interactive Lab</title>
-<meta name="claude:search" content="Interactive optics simulator for undergraduate microscopy. Students compare brightfield, darkfield and phase contrast through light paths, a simulated eyepiece view and light waves, then explore numerical aperture, immersion oil and resolution. Dark-themed teaching page with sliders, a comparison table and predict-then-test questions.">
+<meta name="claude:search" content="Interactive optics simulator for undergraduate microscopy. Students compare brightfield, darkfield and phase contrast through light paths, a simulated eyepiece view and light waves, then explore numerical aperture, immersion oil and resolution. Light-themed teaching page with sliders, a comparison table and predict-then-test questions.">
 <style>
-:root{--bg:#0a101c;--panel:#121b2d;--elev:#1b263b;--line:#32415c;--text:#f1f5f9;--muted:#b0bdd0;--teal:#2dd4bf;--direct:#fbbf24;--diff:#67d4ff;--lost:#fb7185}
+:root{--bg:#f3f6fa;--panel:#fff;--elev:#e9eff6;--line:#c2cddb;--text:#14213a;--muted:#46556b;--teal:#0f766e}
+/* light and waves are drawn on a dark panel, so rays stay easy to see */
+.scene{--text:#f1f5f9;--muted:#b0bdd0;--teal:#2dd4bf;--direct:#fbbf24;--diff:#67d4ff;--lost:#fb7185;background:#121b2d;border-radius:10px;padding:10px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px}
 main,header{max-width:1180px;margin:0 auto}
@@ -14,8 +16,8 @@ h1{font-size:1.5rem}h2{font-size:1.05rem;margin-bottom:8px}
 p{color:var(--muted)}
 button{font:inherit;color:var(--text);background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
 button:hover{border-color:var(--teal)}
-button[aria-pressed=true]{background:#115e59;border-color:var(--teal);font-weight:600}
-:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
@@ -46,7 +48,7 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
 .three>div{background:var(--elev);border-radius:8px;padding:12px;font-size:.9rem;color:var(--muted)}
 .three h3{font-size:.95rem;color:var(--text)}.three b{color:var(--text)}.three svg{margin:6px 0}
-.three svg text{stroke:var(--elev)}
+.three svg.scene{padding:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -70,11 +72,11 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
   <div class="grid">
     <div class="panel">
       <h2>Light path</h2>
-      <svg id="path" viewBox="0 0 520 572" role="img" aria-label="Light path through the microscope"></svg>
+      <div class="scene"><svg id="path" viewBox="0 0 520 572" role="img" aria-label="Light path through the microscope"></svg>
       <div class="key">
         <span><i style="color:var(--direct)"></i>Direct light (not deviated)</span>
         <span><i style="color:var(--diff);border-top-style:dashed"></i>Light scattered / diffracted by specimen</span>
-      </div>
+      </div></div>
     </div>
     <div class="stack">
       <div class="panel">
@@ -95,11 +97,11 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
   <div class="grid">
     <div class="panel">
       <h2>Why it is, or isn't, visible: light waves at the image</h2>
-      <svg id="wave" viewBox="0 0 520 170" role="img" aria-label="Background and specimen light waves"></svg>
+      <div class="scene"><svg id="wave" viewBox="0 0 520 170" role="img" aria-label="Background and specimen light waves"></svg>
       <div class="key">
         <span><i style="color:var(--direct)"></i>Background</span>
         <span><i style="color:var(--diff);border-top-style:dashed"></i>Through the nucleus</span>
-      </div>
+      </div></div>
       <p style="font-size:.9rem;margin-top:6px">Eyes and cameras detect wave <b>height</b> (brightness = amplitude²). They cannot detect a sideways <b>shift</b> (phase).</p>
       <div class="stats">
         <div>Background<b id="sB"></b></div><div>Nucleus<b id="sN"></b></div><div>Contrast<b id="sC"></b></div>
@@ -112,7 +114,7 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
     <p style="font-size:.9rem">At the image of the cell, direct and diffracted light combine. The result depends on how far apart in step they are. <b style="color:var(--text)">Why is the yellow wave taller without the ring?</b> The phase ring also dims the direct light, here to half its height (¼ of its brightness). Direct light is much stronger than diffracted light, so dimming it makes the interference easier to see. </p>
     <p style="font-size:.9rem;margin-top:6px"><b style="color:var(--text)">Bright does not mean visible.</b> You see a cell only if it differs from its own background. The strip under each set of waves shows the cell (oval) on its background.</p>
     <div class="three" id="waves3"></div>
-    <div class="key">
+    <div class="key scene">
       <span><i style="color:var(--direct)"></i>Direct light</span>
       <span><i style="color:var(--diff);border-top-style:dashed"></i>Diffracted light</span>
       <span><i style="color:#fff"></i>Combined wave</span>
@@ -147,12 +149,12 @@ footer{max-width:1180px;margin:8px auto 0;padding-top:12px;border-top:1px solid 
   <div class="grid">
     <div class="panel">
       <h2>Which rays enter the objective?</h2>
-      <svg id="snell" viewBox="0 85 560 307" role="img" aria-label="Rays from specimen to objective"></svg>
+      <div class="scene"><svg id="snell" viewBox="0 85 560 307" role="img" aria-label="Rays from specimen to objective"></svg>
       <div class="key">
         <span><i style="color:var(--teal)"></i>Collected</span>
         <span><i style="color:var(--lost);border-top-style:dashed"></i>Misses the lens</span>
         <span><i style="color:var(--direct);border-top-style:dotted"></i>Total internal reflection</span>
-      </div>
+      </div></div>
     </div>
     <div class="panel">
       <h2>Can you separate two points?</h2>
@@ -289,7 +291,7 @@ $('waves3').innerHTML=[
  const q=.3,wv=(y,f)=>{const p=[];for(let x=0;x<=200;x+=2)p.push([30+x,y-30*f(x/200*5*Math.PI)]);return p};
  const d=w=>a*Math.sin(w),k=w=>q*Math.sin(w-lag*2*Math.PI),ref=y=>line([[30,y],[230,y]],'#fbbf24',{dash:'2 4',w:1.2});
  const ib=a*a,ic=a*a+q*q+2*a*q*Math.cos(lag*2*Math.PI),grey=I=>{const v=Math.round(255*Math.pow(.85*I,1/2.2));return `rgb(${v},${v},${v})`};
- return `<div><h3>${h}</h3><svg viewBox="0 0 240 238" role="img" aria-label="${h}: direct wave plus diffracted wave gives the combined wave">`
+ return `<div><h3>${h}</h3><svg class="scene" viewBox="0 0 240 238" role="img" aria-label="${h}: direct wave plus diffracted wave gives the combined wave">`
   +line(wv(36,d),'#fbbf24',{w:2.5})+text(8,82,'+')+line(wv(86,k),'#67d4ff',{w:2.5,dash:'6 4'})+text(8,150,'=')
   +ref(146-30*a)+ref(146+30*a)+line(wv(146,w=>d(w)+k(w)),'#fff',{w:3})
   +rect(30,190,200,46,grey(ib))+`<ellipse cx="130" cy="213" rx="34" ry="15" fill="${grey(ic)}"/></svg><p><b>Brightness:</b> background ${Math.round(ib*100)}%, cell ${Math.round(ic*100)}%</p><p>${cap}</p></div>`}).join('');
